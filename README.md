@@ -6,7 +6,7 @@ Full-stack developer · Node.js, Express, React &amp; MySQL
 
 Kisumu, Kenya
 
-My name is David Okoth Minyika and today is Sunday, 6 December 2026 at 17:15:44 GMT+3.
+My name is David Okoth Minyika and today is Wednesday, 9 December 2026 at 09:20:18 GMT+3.
 
 ## About
 
@@ -43,16 +43,16 @@ My name is David Okoth Minyika and today is Sunday, 6 December 2026 at 17:15:44 
 
 ## Languages
 
-<img src="assets/generated/languages.svg" alt="Language distribution: JavaScript 40.03%, HTML 33.34%, TypeScript 10.39%, Kotlin 8.16%, Python 2.86%, C 2.65%, CSS 1.37%, Shell 0.62%" width="860">
+<img src="assets/generated/languages.svg" alt="Language distribution: JavaScript 40.05%, HTML 33.18%, TypeScript 10.52%, Kotlin 8.13%, Python 2.85%, C 2.64%, CSS 1.44%, Shell 0.61%" width="860">
 
-- JavaScript: 40.03%
-- HTML: 33.34%
-- TypeScript: 10.39%
-- Kotlin: 8.16%
-- Python: 2.86%
-- C: 2.65%
-- CSS: 1.37%
-- Shell: 0.62%
+- JavaScript: 40.05%
+- HTML: 33.18%
+- TypeScript: 10.52%
+- Kotlin: 8.13%
+- Python: 2.85%
+- C: 2.64%
+- CSS: 1.44%
+- Shell: 0.61%
 - EJS: 0.46%
 - Makefile: 0.08%
 - Mustache: 0.04%
@@ -62,14 +62,14 @@ My name is David Okoth Minyika and today is Sunday, 6 December 2026 at 17:15:44 
 
 - Stars: 6
 - Forks: 0
-- Contributions: 340
+- Contributions: 344
 
 ## Featured repositories
 
-- [davidokothminyika-commits/KingaKikeAi](https://github.com/davidokothminyika-commits/KingaKikeAi) — 1 stars and 0 forks
 - [davidokothminyika-commits/hotelsystem](https://github.com/davidokothminyika-commits/hotelsystem) — 1 stars and 0 forks
+- [davidokothminyika-commits/KingaKikeAi](https://github.com/davidokothminyika-commits/KingaKikeAi) — 1 stars and 0 forks
 - [davidokothminyika-commits/nodeprs2](https://github.com/davidokothminyika-commits/nodeprs2) — 1 stars and 0 forks
-- [davidokothminyika-commits/emr](https://github.com/davidokothminyika-commits/emr) — 0 stars and 0 forks
+- [davidokothminyika-commits/cartograph](https://github.com/davidokothminyika-commits/cartograph) — 0 stars and 0 forks
 
 ## Contribution graph
 
@@ -79,11 +79,11 @@ Alternative themes: [night](assets/3d/profile-3d-contrib-night.svg) · [purple](
 
 ## Recent activity
 
+- PushEvent on davidokothminyika-commits&#x2F;hotelsystem at 2026-12-06T14:44:36.000Z
 - CreateEvent on davidokothminyika-commits&#x2F;emr at 2026-11-22T14:23:21.000Z
 - PushEvent on davidokothminyika-commits&#x2F;davidokothminyika-commits at 2026-11-22T10:08:16.000Z
 - CreateEvent on davidokothminyika-commits&#x2F;cscIA at 2026-11-22T12:10:51.000Z
 - WatchEvent on davidokothminyika-commits&#x2F;KingaKikeAi at 2026-11-21T20:32:57.000Z
-- PushEvent on davidokothminyika-commits&#x2F;davidokothminyika-commits at 2026-11-16T18:07:14.000Z
 
 ## Connect
 
@@ -96,4 +96,4 @@ Open to collaborating on Node.js and backend projects.
 
 *Generated automatically from my GitHub activity by the automated profile pipeline.*
 
-*Last updated: Sunday, 6 December 2026 at 17:15:44 GMT+3*
+*Last updated: Wednesday, 9 December 2026 at 09:20:18 GMT+3*
