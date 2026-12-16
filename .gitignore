@@ -9,6 +9,8 @@ node_modules/
 
 # Build and collection scratch space. Raw API data may contain private metadata
 # and must never be committed or published.
+collection-result.json
+collection-result.json.tmp
 build/
 data/
 coverage/

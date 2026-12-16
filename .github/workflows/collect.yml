@@ -1,20 +1,29 @@
 name: Collect profile data
 
 on:
-  schedule:
-    - cron: '0 3 * * 0'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Share the publication lifecycle's mutual-exclusion group so a manual legacy
+# collection cannot overlap a consolidated collect/publish run. This is
+# mutual exclusion only: GitHub Actions does not guarantee FIFO ordering or
+# that every pending run executes (a newer pending run supersedes an older one).
+concurrency:
+  group: profile-refresh
+  cancel-in-progress: false
+
 jobs:
   collect:
     name: Collect and validate profile data
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

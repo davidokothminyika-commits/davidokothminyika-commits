@@ -3,10 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
   createGitHubClients,
   createGitHubClientsFromEnv,
+  createRequestTimeoutFetch,
+  DEFAULT_REQUEST_TIMEOUT_MS,
   DEFAULT_USER_AGENT,
   GITHUB_API_VERSION,
   GitHubApiError,
   GitHubAuthenticationError,
+  MAX_REQUEST_TIMEOUT_MS,
   MissingTokenError,
   verifyAuthenticatedUser,
 } from '../../src/api/index.js';
@@ -62,6 +65,65 @@ describe('createGitHubClients', () => {
     expect(() => createGitHubClients({ token: TEST_TOKEN, requestRetries: 2.5 })).toThrow(
       RangeError,
     );
+  });
+
+  it('rejects invalid request timeout budgets', () => {
+    expect(() => createGitHubClients({ token: TEST_TOKEN, requestTimeoutMs: 0 })).toThrow(
+      RangeError,
+    );
+    expect(() => createGitHubClients({ token: TEST_TOKEN, requestTimeoutMs: 2.5 })).toThrow(
+      RangeError,
+    );
+    expect(() =>
+      createGitHubClients({ token: TEST_TOKEN, requestTimeoutMs: MAX_REQUEST_TIMEOUT_MS + 1 }),
+    ).toThrow(RangeError);
+  });
+
+  it('exposes a bounded default request timeout', () => {
+    expect(DEFAULT_REQUEST_TIMEOUT_MS).toBeGreaterThan(0);
+    expect(DEFAULT_REQUEST_TIMEOUT_MS).toBeLessThanOrEqual(MAX_REQUEST_TIMEOUT_MS);
+  });
+
+  it('createRequestTimeoutFetch gives every request its own AbortSignal', async () => {
+    const signals = [];
+    const fetchImplementation = async (_url, init = {}) => {
+      signals.push(init.signal);
+      return new Response('{}', { status: 200 });
+    };
+    const timedFetch = createRequestTimeoutFetch({ timeoutMs: 1000, fetchImplementation });
+
+    await timedFetch('https://api.github.com/rate_limit');
+    await timedFetch('https://api.github.com/rate_limit');
+
+    expect(signals).toHaveLength(2);
+    expect(signals[0]).toBeInstanceOf(AbortSignal);
+    expect(signals[0]).not.toBe(signals[1]);
+  });
+
+  it('createRequestTimeoutFetch aborts a request that exceeds the timeout budget', async () => {
+    const fetchImplementation = (_url, init = {}) =>
+      new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => {
+          reject(
+            Object.assign(new Error('The operation was aborted due to timeout'), {
+              name: 'AbortError',
+            }),
+          );
+        });
+      });
+    const timedFetch = createRequestTimeoutFetch({ timeoutMs: 20, fetchImplementation });
+
+    await expect(timedFetch('https://api.github.com/rate_limit')).rejects.toThrow(
+      /aborted|timeout/i,
+    );
+  });
+
+  it('createRequestTimeoutFetch rejects invalid budgets and fetch implementations', () => {
+    expect(() => createRequestTimeoutFetch({ timeoutMs: 0 })).toThrow(RangeError);
+    expect(() => createRequestTimeoutFetch({ timeoutMs: MAX_REQUEST_TIMEOUT_MS + 1 })).toThrow(
+      RangeError,
+    );
+    expect(() => createRequestTimeoutFetch({ fetchImplementation: null })).toThrow(TypeError);
   });
 
   it('does not expose the token as a client property', () => {

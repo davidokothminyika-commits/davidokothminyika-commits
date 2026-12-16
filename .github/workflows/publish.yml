@@ -2,23 +2,32 @@ name: Publish profile README
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 5 * * 0'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: profile-publish
+  group: profile-refresh
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Generate and publish profile assets
+  generate:
+    name: Generate and validate profile assets
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
+      - name: Verify publication ref is main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::This workflow publishes generated assets only from refs/heads/main (received '${{ github.ref }}'). Nothing was generated or published."
+          exit 1
+
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -73,8 +82,41 @@ jobs:
       - name: Publish 3D contribution graph
         run: npm run publish:3d
 
+      - name: Upload generated profile assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: profile-assets
+          path: |
+            README.md
+            assets/generated/
+            assets/3d/
+          if-no-files-found: error
+          retention-days: 1
+
+  commit:
+    name: Commit and push generated profile assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: generate
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Download generated profile assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: profile-assets
+          path: .
+
       - name: Commit and publish generated profile assets
         run: |
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "::error::Refusing to publish generated assets from non-main ref '${GITHUB_REF}'."
+            exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add README.md assets/generated assets/3d
@@ -82,5 +124,5 @@ jobs:
             echo "No generated profile changes to publish."
           else
             git commit -m "chore(profile): publish generated profile assets"
-            git push origin HEAD:${{ github.ref }}
+            git push origin HEAD:refs/heads/main
           fi

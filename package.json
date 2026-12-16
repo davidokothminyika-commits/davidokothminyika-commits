@@ -20,7 +20,7 @@
     "validate:config": "node scripts/validate-config.js",
     "auth:check": "node scripts/check-auth.js",
     "collect": "node scripts/collect.js",
-    "publish": "node scripts/publish.js",
+    "publish": "node scripts/publish.js --artifact-based",
     "publish:3d": "node scripts/publish-3d.js",
     "validate": "npm run validate:config && npm run lint && npm run test"
   },
