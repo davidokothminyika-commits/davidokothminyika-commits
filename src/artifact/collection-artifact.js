@@ -101,7 +101,11 @@ export function canonicalStringify(value) {
 export function computeIntegrity(data) {
   const canonical = canonicalStringify(data);
   const digest = createHash('sha256').update(canonical, 'utf8').digest('hex');
-  return { integrity: `sha256:${digest}`, dataByteSize: Buffer.byteLength(canonical, 'utf8'), canonical };
+  return {
+    integrity: `sha256:${digest}`,
+    dataByteSize: Buffer.byteLength(canonical, 'utf8'),
+    canonical,
+  };
 }
 
 function validateIsoTimestamp(value, label) {
@@ -129,7 +133,10 @@ function validateStatisticsShape(statistics, label) {
   }
   if (statistics.languages !== null) {
     requireNonNegativeInteger(statistics.languages.totalBytes, `${label}.languages.totalBytes`);
-    requireNonNegativeInteger(statistics.languages.languageCount, `${label}.languages.languageCount`);
+    requireNonNegativeInteger(
+      statistics.languages.languageCount,
+      `${label}.languages.languageCount`,
+    );
   }
   if (statistics.activity !== null && !Array.isArray(statistics.activity.items)) {
     fail(`${label}.activity.items must be an array`);
@@ -273,7 +280,10 @@ function validateIdentityFields(identity, label) {
   if (typeof identity.repository !== 'string' || !REPOSITORY_PATTERN.test(identity.repository)) {
     fail(`${label}.repository must be in owner/repo form`);
   }
-  if (typeof identity.sourceCommit !== 'string' || !SOURCE_COMMIT_PATTERN.test(identity.sourceCommit)) {
+  if (
+    typeof identity.sourceCommit !== 'string' ||
+    !SOURCE_COMMIT_PATTERN.test(identity.sourceCommit)
+  ) {
     fail(`${label}.sourceCommit must be a 40-character lowercase hex SHA`);
   }
   if (typeof identity.ref !== 'string' || !identity.ref.startsWith('refs/')) {

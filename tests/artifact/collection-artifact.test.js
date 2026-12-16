@@ -27,7 +27,10 @@ function statisticsFixture() {
     forks: 1,
     contributions: { total: 10, activeDays: 3, calendarDays: 365 },
     languages: { totalBytes: 3600, languageCount: 1 },
-    activity: { items: [{ type: 'PushEvent', repository: 'o/r', createdAt: '2026-01-01T00:00:00Z' }], coverage: null },
+    activity: {
+      items: [{ type: 'PushEvent', repository: 'o/r', createdAt: '2026-01-01T00:00:00Z' }],
+      coverage: null,
+    },
   };
 }
 
@@ -35,14 +38,21 @@ function languageSummaryFixture() {
   return {
     totalBytes: 3600,
     publicRepositoryCount: 2,
-    languages: [{ name: 'JavaScript', bytes: 3600, percentage: 100, displayPercentage: 100, rank: 1 }],
+    languages: [
+      { name: 'JavaScript', bytes: 3600, percentage: 100, displayPercentage: 100, rank: 1 },
+    ],
   };
 }
 
 function validData() {
   const statistics = statisticsFixture();
   const languages = languageSummaryFixture();
-  const featured = [{ fullName: 'davidokothminyika-commits/davidokothminyika-commits', name: 'davidokothminyika-commits' }];
+  const featured = [
+    {
+      fullName: 'davidokothminyika-commits/davidokothminyika-commits',
+      name: 'davidokothminyika-commits',
+    },
+  ];
   return {
     now: '2026-12-13T10:30:00.000Z',
     identity: { login: 'davidokothminyika-commits', id: 42, name: 'David', type: 'User' },
@@ -102,7 +112,15 @@ describe('schema validation', () => {
   });
 
   it('rejects missing publicPayload, statistics, languageSummary and other required fields', () => {
-    for (const field of ['publicPayload', 'statistics', 'languageSummary', 'featured', 'inventory', 'identity', 'now']) {
+    for (const field of [
+      'publicPayload',
+      'statistics',
+      'languageSummary',
+      'featured',
+      'inventory',
+      'identity',
+      'now',
+    ]) {
       const data = validData();
       delete data[field];
       expect(() => validateCollectionData(data), field).toThrow(CollectionArtifactError);
@@ -232,7 +250,9 @@ describe('integrity verification', () => {
 
   it('rejects a digest computed over non-canonical serialization', () => {
     const artifact = validArtifact();
-    const nonCanonicalDigest = createHash('sha256').update(JSON.stringify(artifact.data), 'utf8').digest('hex');
+    const nonCanonicalDigest = createHash('sha256')
+      .update(JSON.stringify(artifact.data), 'utf8')
+      .digest('hex');
     artifact.integrity = `sha256:${nonCanonicalDigest}`;
     expect(() => verifyObject(artifact)).toThrow(/digest mismatch/);
   });
@@ -246,10 +266,18 @@ describe('identity validation', () => {
   it('rejects wrong run ID, wrong attempt (stale), wrong repository, wrong SHA and wrong ref', () => {
     const artifact = validArtifact();
     expect(() => verifyObject(artifact, { ...IDENTITY, runId: '111' })).toThrow(/runId mismatch/);
-    expect(() => verifyObject(artifact, { ...IDENTITY, runAttempt: '1' })).toThrow(/runAttempt mismatch/);
-    expect(() => verifyObject(artifact, { ...IDENTITY, repository: 'other/repo' })).toThrow(/repository mismatch/);
-    expect(() => verifyObject(artifact, { ...IDENTITY, sourceCommit: '0'.repeat(40) })).toThrow(/sourceCommit mismatch/);
-    expect(() => verifyObject(artifact, { ...IDENTITY, ref: 'refs/heads/other' })).toThrow(/ref mismatch/);
+    expect(() => verifyObject(artifact, { ...IDENTITY, runAttempt: '1' })).toThrow(
+      /runAttempt mismatch/,
+    );
+    expect(() => verifyObject(artifact, { ...IDENTITY, repository: 'other/repo' })).toThrow(
+      /repository mismatch/,
+    );
+    expect(() => verifyObject(artifact, { ...IDENTITY, sourceCommit: '0'.repeat(40) })).toThrow(
+      /sourceCommit mismatch/,
+    );
+    expect(() => verifyObject(artifact, { ...IDENTITY, ref: 'refs/heads/other' })).toThrow(
+      /ref mismatch/,
+    );
   });
 
   it('rejects a valid-digest artifact from a previous attempt (stale rerun)', () => {
@@ -282,7 +310,9 @@ describe('identity validation', () => {
     for (const key of Object.keys(env)) {
       const incomplete = { ...env };
       delete incomplete[key];
-      expect(() => identityFromEnv(incomplete), key).toThrow(/missing required environment variable/);
+      expect(() => identityFromEnv(incomplete), key).toThrow(
+        /missing required environment variable/,
+      );
     }
     expect(() => identityFromEnv({ ...env, GITHUB_SHA: 'abc' })).toThrow(/sourceCommit/);
     expect(() => identityFromEnv({ ...env, GITHUB_RUN_ATTEMPT: '0' })).toThrow(/runAttempt/);
@@ -290,7 +320,9 @@ describe('identity validation', () => {
   });
 
   it('serializeCollectionArtifact rejects missing/malformed producer identity', () => {
-    expect(() => serializeCollectionArtifact({ data: validData(), identity: { ...IDENTITY, runId: '' } })).toThrow(/runId/);
+    expect(() =>
+      serializeCollectionArtifact({ data: validData(), identity: { ...IDENTITY, runId: '' } }),
+    ).toThrow(/runId/);
     expect(() => serializeCollectionArtifact({ data: validData(), identity: undefined })).toThrow();
   });
 });
@@ -303,7 +335,11 @@ describe('buildCollectionData producer mapping', () => {
     const result = {
       now: new Date('2026-12-13T10:30:00.000Z'),
       identity: { login: 'davidokothminyika-commits', name: null, type: 'User' },
-      inventory: { allRepositories: [{ fullName: 'o/r' }], coverage: { pagesFetched: 1 }, repositories: [] },
+      inventory: {
+        allRepositories: [{ fullName: 'o/r' }],
+        coverage: { pagesFetched: 1 },
+        repositories: [],
+      },
       aggregation: { languages: [], totalBytes: 1 },
       contributions: { total: 1 },
       activity: { items: [] },

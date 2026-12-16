@@ -68,7 +68,13 @@ function fixtureData() {
     contributions: { total: 321, window: { fromDate: '2025-01-01', toDate: '2026-01-01' } },
     languages: { totalBytes: 3600, languageCount: 2 },
     activity: {
-      items: [{ type: 'PushEvent', repository: 'davidokothminyika-commits/hotelsystem', createdAt: '2026-10-20T12:31:37.000Z' }],
+      items: [
+        {
+          type: 'PushEvent',
+          repository: 'davidokothminyika-commits/hotelsystem',
+          createdAt: '2026-10-20T12:31:37.000Z',
+        },
+      ],
       coverage: { complete: true },
     },
   };
@@ -79,15 +85,26 @@ function fixtureData() {
       { name: 'HTML', bytes: 600, percentage: 16.67, displayPercentage: 16.67, rank: 2 },
     ],
   };
-  const featured = [{ fullName: 'davidokothminyika-commits/hotelsystem', name: 'hotelsystem', stars: 5, forks: 1 }];
+  const featured = [
+    { fullName: 'davidokothminyika-commits/hotelsystem', name: 'hotelsystem', stars: 5, forks: 1 },
+  ];
   return {
     now: '2026-12-13T10:30:00.000Z',
-    identity: { login: 'davidokothminyika-commits', id: 42, name: 'David Okoth Minyika', type: 'User' },
+    identity: {
+      login: 'davidokothminyika-commits',
+      id: 42,
+      name: 'David Okoth Minyika',
+      type: 'User',
+    },
     publicPayload: { statistics, languages, featured },
     statistics,
     languageSummary: languages,
     featured,
-    inventory: { allRepositories: [{ fullName: 'davidokothminyika-commits/hotelsystem', name: 'hotelsystem', private: false }] },
+    inventory: {
+      allRepositories: [
+        { fullName: 'davidokothminyika-commits/hotelsystem', name: 'hotelsystem', private: false },
+      ],
+    },
   };
 }
 
@@ -126,17 +143,27 @@ describe('loadVerifiedCollectionData (consumer trust boundary)', () => {
   });
 
   it('rejects missing, unreadable and malformed artifacts', () => {
-    expect(() => loadVerifiedCollectionData({ artifactPath: join(dir, 'absent.json'), expectedIdentity: IDENTITY }))
-      .toThrow(/not found/);
-    expect(() => loadVerifiedCollectionData({ expectedIdentity: IDENTITY })).toThrow(/path is required/);
+    expect(() =>
+      loadVerifiedCollectionData({
+        artifactPath: join(dir, 'absent.json'),
+        expectedIdentity: IDENTITY,
+      }),
+    ).toThrow(/not found/);
+    expect(() => loadVerifiedCollectionData({ expectedIdentity: IDENTITY })).toThrow(
+      /path is required/,
+    );
 
     const malformed = writeArtifact('{"schemaVersion":', 'malformed.json');
-    expect(() => loadVerifiedCollectionData({ artifactPath: malformed, expectedIdentity: IDENTITY })).toThrow(/not valid JSON/);
+    expect(() =>
+      loadVerifiedCollectionData({ artifactPath: malformed, expectedIdentity: IDENTITY }),
+    ).toThrow(/not valid JSON/);
 
     const unreadable = writeArtifact(validEnvelope(), 'unreadable.json');
     chmodSync(unreadable, 0o000);
     try {
-      expect(() => loadVerifiedCollectionData({ artifactPath: unreadable, expectedIdentity: IDENTITY })).toThrow(/unreadable/);
+      expect(() =>
+        loadVerifiedCollectionData({ artifactPath: unreadable, expectedIdentity: IDENTITY }),
+      ).toThrow(/unreadable/);
     } finally {
       chmodSync(unreadable, 0o644);
     }
@@ -145,19 +172,31 @@ describe('loadVerifiedCollectionData (consumer trust boundary)', () => {
   it('rejects invalid schema, tampered payload and bad digest', () => {
     const badVersion = validEnvelope();
     badVersion.schemaVersion = 'v9.9.9';
-    expect(() => loadVerifiedCollectionData({ artifactPath: writeArtifact(badVersion, 'v.json'), expectedIdentity: IDENTITY }))
-      .toThrow(/unsupported schema version/);
+    expect(() =>
+      loadVerifiedCollectionData({
+        artifactPath: writeArtifact(badVersion, 'v.json'),
+        expectedIdentity: IDENTITY,
+      }),
+    ).toThrow(/unsupported schema version/);
 
     const tampered = validEnvelope();
     tampered.data.statistics.stars = 999999;
     tampered.data.publicPayload.statistics = tampered.data.statistics;
-    expect(() => loadVerifiedCollectionData({ artifactPath: writeArtifact(tampered, 't.json'), expectedIdentity: IDENTITY }))
-      .toThrow(/integrity check failed/);
+    expect(() =>
+      loadVerifiedCollectionData({
+        artifactPath: writeArtifact(tampered, 't.json'),
+        expectedIdentity: IDENTITY,
+      }),
+    ).toThrow(/integrity check failed/);
 
     const badDigest = validEnvelope();
     badDigest.integrity = `sha256:${'0'.repeat(64)}`;
-    expect(() => loadVerifiedCollectionData({ artifactPath: writeArtifact(badDigest, 'd.json'), expectedIdentity: IDENTITY }))
-      .toThrow(/digest mismatch/);
+    expect(() =>
+      loadVerifiedCollectionData({
+        artifactPath: writeArtifact(badDigest, 'd.json'),
+        expectedIdentity: IDENTITY,
+      }),
+    ).toThrow(/digest mismatch/);
   });
 
   it.each([
@@ -168,18 +207,30 @@ describe('loadVerifiedCollectionData (consumer trust boundary)', () => {
     ['ref', { ref: 'refs/heads/other' }, /ref mismatch/],
   ])('rejects wrong %s', (_label, override, pattern) => {
     const path = writeArtifact(validEnvelope());
-    expect(() => loadVerifiedCollectionData({ artifactPath: path, expectedIdentity: { ...IDENTITY, ...override } }))
-      .toThrow(pattern);
+    expect(() =>
+      loadVerifiedCollectionData({
+        artifactPath: path,
+        expectedIdentity: { ...IDENTITY, ...override },
+      }),
+    ).toThrow(pattern);
   });
 
   it('rejects when identity environment is absent (no expectedIdentity injected)', () => {
     const path = writeArtifact(validEnvelope());
     const saved = { ...process.env };
-    for (const key of ['GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT', 'GITHUB_REPOSITORY', 'GITHUB_SHA', 'GITHUB_REF']) {
+    for (const key of [
+      'GITHUB_RUN_ID',
+      'GITHUB_RUN_ATTEMPT',
+      'GITHUB_REPOSITORY',
+      'GITHUB_SHA',
+      'GITHUB_REF',
+    ]) {
       delete process.env[key];
     }
     try {
-      expect(() => loadVerifiedCollectionData({ artifactPath: path })).toThrow(/missing required environment variable/);
+      expect(() => loadVerifiedCollectionData({ artifactPath: path })).toThrow(
+        /missing required environment variable/,
+      );
     } finally {
       Object.assign(process.env, saved);
     }
@@ -190,7 +241,10 @@ describe('publishProfile generation inputs', () => {
   it('generates README and assets from the same verified snapshot', async () => {
     const config = loadConfig();
     const path = writeArtifact(validEnvelope());
-    const collectionData = loadVerifiedCollectionData({ artifactPath: path, expectedIdentity: IDENTITY });
+    const collectionData = loadVerifiedCollectionData({
+      artifactPath: path,
+      expectedIdentity: IDENTITY,
+    });
 
     const published = await publishProfile({ collectionData, config, logger: silentLogger });
 
@@ -213,8 +267,12 @@ describe('publishProfile generation inputs', () => {
 
   it('fails immediately without collectionData and stages nothing', async () => {
     const config = loadConfig();
-    await expect(publishProfile({ config, logger: silentLogger })).rejects.toThrow(/collectionData is required/);
-    await expect(publishProfile({ collectionData: null, config, logger: silentLogger })).rejects.toThrow(/collectionData is required/);
+    await expect(publishProfile({ config, logger: silentLogger })).rejects.toThrow(
+      /collectionData is required/,
+    );
+    await expect(
+      publishProfile({ collectionData: null, config, logger: silentLogger }),
+    ).rejects.toThrow(/collectionData is required/);
     expect(stageOutputs).not.toHaveBeenCalled();
   });
 
@@ -223,7 +281,9 @@ describe('publishProfile generation inputs', () => {
     const broken = validEnvelope();
     broken.data = { ...broken.data };
     delete broken.data.publicPayload;
-    await expect(publishProfile({ collectionData: broken, config, logger: silentLogger })).rejects.toThrow();
+    await expect(
+      publishProfile({ collectionData: broken, config, logger: silentLogger }),
+    ).rejects.toThrow();
     expect(stageOutputs).not.toHaveBeenCalled();
   });
 });

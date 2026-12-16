@@ -168,8 +168,7 @@ function parseArtifactPathArg(argv) {
   return join(PROJECT_ROOT, 'collection-result.json');
 }
 
-const isMainModule =
-  process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+const isMainModule = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
 
 if (isMainModule) {
   (async () => {
