@@ -1,8 +1,11 @@
 export {
   createGitHubClients,
   createGitHubClientsFromEnv,
+  createRequestTimeoutFetch,
   DEFAULT_USER_AGENT,
+  DEFAULT_REQUEST_TIMEOUT_MS,
   GITHUB_API_VERSION,
+  MAX_REQUEST_TIMEOUT_MS,
   verifyAuthenticatedUser,
 } from './client.js';
 export {

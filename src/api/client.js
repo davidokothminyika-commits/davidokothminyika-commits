@@ -14,6 +14,8 @@ import {
 
 export const GITHUB_API_VERSION = '2026-03-10';
 export const DEFAULT_USER_AGENT = 'davidokothminyika-profile/0.1.0';
+export const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+export const MAX_REQUEST_TIMEOUT_MS = 120_000;
 
 const ResilientOctokit = Octokit.plugin(retry, throttling);
 
@@ -38,6 +40,33 @@ function requireToken(token) {
     throw new MissingTokenError();
   }
   return token.trim();
+}
+
+/**
+ * Wrap a fetch implementation with a hard per-request timeout.
+ *
+ * Octokit propagates `request.signal` to fetch, but a single signal shared
+ * across every API call would abort unrelated in-flight requests, so each
+ * call gets a fresh `AbortSignal.timeout`. The timeout is bounded and the
+ * retry plugin stays responsible for transient failures: a timed-out request
+ * surfaces as a failed request, the pipeline fails closed, and no partial
+ * data is published.
+ */
+export function createRequestTimeoutFetch({
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+  fetchImplementation = globalThis.fetch,
+} = {}) {
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > MAX_REQUEST_TIMEOUT_MS) {
+    throw new RangeError(
+      `requestTimeoutMs must be an integer between 1 and ${MAX_REQUEST_TIMEOUT_MS}`,
+    );
+  }
+  if (typeof fetchImplementation !== 'function') {
+    throw new TypeError('fetchImplementation must be a function');
+  }
+
+  return (url, init = {}) =>
+    fetchImplementation(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
 }
 
 function readHeader(headers, name) {
@@ -74,6 +103,7 @@ export function createGitHubClients({
   logger = silentLogger,
   userAgent = DEFAULT_USER_AGENT,
   requestRetries = 3,
+  requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
   fetchImplementation,
 } = {}) {
   const auth = requireToken(token);
@@ -81,13 +111,25 @@ export function createGitHubClients({
   if (!Number.isInteger(requestRetries) || requestRetries < 0 || requestRetries > 10) {
     throw new RangeError('requestRetries must be an integer between 0 and 10');
   }
+  if (
+    !Number.isInteger(requestTimeoutMs) ||
+    requestTimeoutMs < 1 ||
+    requestTimeoutMs > MAX_REQUEST_TIMEOUT_MS
+  ) {
+    throw new RangeError(
+      `requestTimeoutMs must be an integer between 1 and ${MAX_REQUEST_TIMEOUT_MS}`,
+    );
+  }
 
   const rest = new ResilientOctokit({
     auth,
     userAgent,
     request: {
       retries: requestRetries,
-      ...(fetchImplementation ? { fetch: fetchImplementation } : {}),
+      fetch: createRequestTimeoutFetch({
+        timeoutMs: requestTimeoutMs,
+        fetchImplementation: fetchImplementation ?? globalThis.fetch,
+      }),
     },
     throttle: {
       onRateLimit(retryAfter, _options, _octokit, retryCount) {

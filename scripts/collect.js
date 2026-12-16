@@ -4,6 +4,13 @@ import { loadEnv } from '../src/config/env.js';
 import { createGitHubClients } from '../src/api/index.js';
 import { runProfilePipeline } from '../src/pipeline/index.js';
 import { createLogger } from '../src/utils/logger.js';
+import { rename, writeFile } from 'node:fs/promises';
+import {
+  buildCollectionData,
+  identityFromEnv,
+  parseAndVerifyCollectionArtifact,
+  serializeCollectionArtifact,
+} from '../src/artifact/collection-artifact.js';
 
 try {
   const config = loadConfig();
@@ -15,6 +22,25 @@ try {
   });
 
   const result = await runProfilePipeline({ config, logger, clients });
+
+  // --- Artifact serialization begins ---
+  // Serialize the actual pipeline result into the versioned artifact schema
+  // (src/artifact/collection-artifact.js). Identity comes from the GitHub
+  // Actions environment; absent/malformed values fail closed. The artifact
+  // is fully verified in memory before anything is written, and written
+  // via a temp file + rename so a failed write never leaves a partial or
+  // misleading artifact behind.
+  const identity = identityFromEnv();
+  const data = buildCollectionData(result);
+  const artifact = serializeCollectionArtifact({ data, identity });
+  const serializedArtifact = JSON.stringify(artifact, null, 2);
+  parseAndVerifyCollectionArtifact(serializedArtifact, { expectedIdentity: identity });
+
+  const artifactPath = `${process.cwd()}/collection-result.json`;
+  await writeFile(`${artifactPath}.tmp`, serializedArtifact);
+  await rename(`${artifactPath}.tmp`, artifactPath);
+
+  // --- Artifact serialization ends ---
 
   const { inventory, languageSummary, statisticsSummary, featured } = result;
 
