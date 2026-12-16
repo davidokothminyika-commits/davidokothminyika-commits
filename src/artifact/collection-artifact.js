@@ -23,7 +23,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
  *   Callers must pass the buffer they will consume; never re-read the file.
  */
 
-export const SCHEMA_VERSION = 'v1.0.0';
+export const SCHEMA_VERSION = 'v1.1.0';
 export const ARTIFACT_TYPE = 'collection-result';
 export const COLLECTION_STATUS_COMPLETE = 'complete';
 
@@ -168,15 +168,11 @@ function validateLanguageSummaryShape(summary, label) {
 
 function validateIdentityShape(identity, label) {
   requireObject(identity, label);
-  if (typeof identity.login !== 'string' || identity.login.trim() === '') {
-    fail(`${label}.login must be a non-empty string`);
-  }
+  // Only the display name is retained; config profile name is preferred.
   if ('name' in identity && identity.name !== null && typeof identity.name !== 'string') {
     fail(`${label}.name must be a string or null`);
   }
-  if ('type' in identity && typeof identity.type !== 'string') {
-    fail(`${label}.type must be a string`);
-  }
+  // login, id, type, tokenKind, scopes, and counts are no longer retained.
   return identity;
 }
 
@@ -248,24 +244,66 @@ export function validateCollectionData(data) {
 
 /**
  * Build the artifact `data` payload from a `runProfilePipeline()` result.
- * Only fields with a proven consumer are serialized: the pipeline's
- * `aggregation`, `contributions`, `activity` and `statisticsSummary` are
- * not read by any generation code (verified in scripts/publish.js and the
- * HEAD generation path) and are intentionally omitted, as is the rest of
- * `inventory` beyond `allRepositories`.
+ * Only fields with a proven consumer are serialized. Identity is narrowed to
+ * the display name only; repository inventory is projected to public-only
+ * allowlisted fields, excluding private records entirely.
+ *
+ * Fields intentionally omitted (no proven consumer):
+ * - aggregation, contributions, activity, statisticsSummary
+ * - inventory beyond allRepositories
+ * - Private repository records are excluded at collection time.
  */
 export function buildCollectionData(result) {
   requireObject(result, 'pipeline result');
   const payload = result.publicPayload ?? {};
   const now = result.now instanceof Date ? result.now.toISOString() : result.now;
+
+  // Narrow identity to display name only; config profile name is preferred.
+  const identity = result.identity ? { name: result.identity.name } : { name: null };
+
+  // Project allRepositories to public-only allowlisted fields, excluding
+  // private repositories entirely. Private records must not be serialized.
+  // The allowlist uses the property names actually present in GitHub API
+  // repository objects (compatible with both snake_case and camelCase).
+  let allRepos = [];
+  if (result.inventory?.allRepositories) {
+    const allowedRepoFields = new Set([
+      'full_name',
+      'fullName',
+      'name',
+      'html_url',
+      'description',
+      'language',
+      'stargazers_count',
+      'forks_count',
+      'size',
+      'created_at',
+      'updated_at',
+      'pushed_at',
+    ]);
+    allRepos = result.inventory.allRepositories
+      .filter((repo) => repo.private !== true) // exclude private
+      .map((repo) => {
+        const projected = {};
+        for (const field of allowedRepoFields) {
+          if (field in repo) {
+            projected[field] = repo[field];
+          }
+        }
+        // Preserve public flag for leak-gate consistency
+        projected.private = false;
+        return projected;
+      });
+  }
+
   return {
     now,
-    identity: result.identity,
+    identity,
     publicPayload: result.publicPayload,
     statistics: payload.statistics,
     languageSummary: payload.languages,
     featured: payload.featured,
-    inventory: { allRepositories: result.inventory?.allRepositories },
+    inventory: { allRepositories: allRepos },
   };
 }
 

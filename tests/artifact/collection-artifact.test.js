@@ -99,7 +99,7 @@ describe('schema validation', () => {
   it('accepts a complete valid artifact', () => {
     const artifact = validArtifact();
     expect(verifyObject(artifact).data).toEqual(validData());
-    expect(artifact.schemaVersion).toBe('v1.0.0');
+    expect(artifact.schemaVersion).toBe('v1.1.0');
     expect(artifact.collectionStatus).toBe('complete');
   });
 
@@ -166,9 +166,16 @@ describe('schema validation', () => {
     badLanguage.publicPayload.languages = badLanguage.languageSummary;
     expect(() => validateCollectionData(badLanguage)).toThrow(/bytes/);
 
-    const badLogin = validData();
-    badLogin.identity.login = '';
-    expect(() => validateCollectionData(badLogin)).toThrow(/login/);
+    // identity.name is optional; if present, must be a string or null
+    const badName = validData();
+    badName.identity.name = 123;
+    expect(() => validateCollectionData(badName)).toThrow(/name/);
+
+    // login, id, type, tokenKind, scopes are no longer validated in data.identity
+    const noLoginCheck = validData();
+    noLoginCheck.identity.login = '';
+    // should not throw since login is no longer validated
+    expect(() => validateCollectionData(noLoginCheck)).not.toThrow(/login/);
   });
 
   it('rejects inconsistent duplicated fields (statistics vs publicPayload.statistics)', () => {
@@ -351,7 +358,13 @@ describe('buildCollectionData producer mapping', () => {
     };
     const data = buildCollectionData(result);
     expect(data.now).toBe('2026-12-13T10:30:00.000Z');
-    expect(data.inventory).toEqual({ allRepositories: [{ fullName: 'o/r' }] });
+    // Identity is narrowed to name only; login/id/type removed from data.identity
+    expect(data.identity).toEqual({ name: null });
+    // Repository inventory is projected to public-only allowlisted fields;
+    // private records are excluded, and private: false is preserved for leak-gate consistency.
+    expect(data.inventory).toEqual({
+      allRepositories: [{ fullName: 'o/r', private: false }],
+    });
     expect(data.statistics).toBe(statistics);
     expect(data.languageSummary).toBe(languages);
     expect(() => validateCollectionData(data)).not.toThrow();
